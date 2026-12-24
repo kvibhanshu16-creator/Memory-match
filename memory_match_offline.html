@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Match</title>
+<style>
+:root{--bg1:#111827;--bg2:#312e81;--panel:#172554;--accent:#67e8f9;--text:#f8fafc}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;font-family:system-ui,"Noto Sans Devanagari",Arial,sans-serif;color:var(--text);background:radial-gradient(circle at 20% 0%,#4338ca 0,var(--bg2) 28%,var(--bg1) 75%)}
+.app{width:min(680px,100%);min-height:590px;padding:clamp(18px,4vw,30px);border:1px solid #818cf8;border-radius:28px;background:linear-gradient(160deg,#1e1b4b 0%,#111827 75%);box-shadow:0 25px 80px #0008;position:relative;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:900;letter-spacing:.2px;color:#e0e7ff;font-size:14px}
+.iconbtn{border:1px solid #64748b;background:#ffffff12;color:white;border-radius:13px;padding:10px 13px;font-size:18px;cursor:pointer}
+h1{font-size:clamp(34px,8vw,54px);line-height:1.1;text-align:center;margin:28px 0 8px}
+.tagline{text-align:center;color:#c7d2fe;margin:0 auto 25px}
+.hero{display:grid;place-items:center;text-align:center;padding:20px 8px}
+.logo{font-size:76px;filter:drop-shadow(0 10px 16px #0007);margin:4px 0 12px}
+.primary{border:0;border-radius:16px;padding:14px 30px;font-size:19px;font-weight:900;color:#082f49;background:linear-gradient(90deg,#67e8f9,#a5f3fc);box-shadow:0 6px 0 #0e7490;cursor:pointer}
+.primary:active{transform:translateY(3px);box-shadow:0 3px 0 #0e7490}
+.secondary{border:1px solid #818cf8;border-radius:14px;padding:11px 18px;color:white;background:#ffffff12;font-weight:700;cursor:pointer}
+.home-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.stat{background:#ffffff10;border:1px solid #ffffff20;border-radius:14px;padding:10px;text-align:center;color:#c7d2fe;font-size:13px}
+.stat strong{display:block;color:var(--accent);font-size:23px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{min-height:clamp(68px,15vw,108px);border:1px solid #a5b4fc;border-radius:16px;background:linear-gradient(145deg,#6366f1,#7c3aed);color:white;font-size:clamp(27px,7vw,43px);font-weight:800;cursor:pointer;box-shadow:0 5px 0 #312e81}
+.tile.open,.tile.matched{background:linear-gradient(145deg,#0f766e,#14b8a6);box-shadow:0 5px 0 #115e59}
+.tile.matched{opacity:.82;cursor:default}
+.message{min-height:28px;text-align:center;color:#fde68a;font-weight:800;margin:16px 0 8px}
+.game-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.screen[hidden],.modal[hidden]{display:none}
+.modal{position:absolute;inset:0;background:#020617d9;display:grid;place-items:center;padding:18px;z-index:5}
+.dialog{width:min(420px,100%);padding:23px;border-radius:22px;background:#1e293b;border:1px solid #64748b;box-shadow:0 20px 60px #0009}
+.dialog h2{margin:0 0 16px}
+.volume-row{display:flex;align-items:center;gap:12px;margin:18px 0}
+input[type=range]{width:100%;accent-color:#67e8f9}
+.setting-note{color:#cbd5e1;font-size:13px;line-height:1.5}
+.dialog-actions{display:flex;justify-content:flex-end;margin-top:18px}
+.footer{text-align:center;color:#94a3b8;font-size:12px;margin-top:18px}
+@media(max-width:420px){.app{padding:16px;min-height:560px}.grid{gap:7px}.tile{border-radius:12px}.stats{gap:6px}}
+
+.level-line{text-align:center;margin:8px 0;color:#fde68a;font-weight:700;font-size:17px}
+.level-line strong{font-size:23px;color:var(--accent)}
+.win-dialog{text-align:center}
+.balloons{font-size:34px;animation:floaty 1s ease-in-out infinite alternate}
+@keyframes floaty{from{transform:translateY(5px)}to{transform:translateY(-8px)}}
+@media(max-width:600px){.grid{gap:6px}.tile{min-height:48px;padding:3px;font-size:clamp(17px,4.5vw,30px)}}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top">
+    <span class="brand">✨ MEMORY MATCH</span>
+    <button class="iconbtn" id="settingsBtn" aria-label="सेटिंग खोलें">⚙️</button>
+  </div>
+
+  <section id="home" class="screen">
+    <div class="hero">
+      <div class="logo">🧠🎴</div>
+      <h1>Memory Match</h1>
+      <p class="tagline">कार्ड पलटो, एक जैसी जोड़ियाँ मिलाओ और अपना रिकॉर्ड बनाओ!</p>
+      <button class="primary" id="startBtn">▶ START GAME</button>
+      <div class="home-actions">
+        <button class="secondary" id="homeSettingsBtn">⚙️ सेटिंग</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <h1 style="font-size:clamp(27px,6vw,38px);margin:20px 0 5px">🎴 जोड़ियाँ मिलाओ!</h1>
+    <p class="tagline" style="margin-bottom:12px">दो कार्ड खोलो और एक जैसे चिन्ह ढूँढो।</p>
+    <div class="level-line">⭐ लेवल <strong id="levelNumber">1</strong> / 50</div>
+    <div class="stats">
+      <div class="stat">चालें<strong id="moves">0</strong></div>
+      <div class="stat">जोड़ियाँ<strong id="pairs">0 / 8</strong></div>
+      <div class="stat">समय<strong id="time">0:00</strong></div>
+    </div>
+    <div class="grid" id="grid" aria-label="गेम कार्ड"></div>
+    <p class="message" id="message" aria-live="polite">चलो शुरू करें!</p>
+    <div class="game-actions">
+      <button class="secondary" id="restartBtn">🔄 फिर से खेलें</button>
+      <button class="secondary" id="homeBtn">⌂ होम</button>
+    </div>
+  </section>
+  <p class="footer">🔊 आवाज़ सेटिंग में कम-ज्यादा कर सकते हो</p>
+
+  <div class="modal" id="settingsModal" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <h2 id="settingsTitle">⚙️ गेम सेटिंग</h2>
+      <label for="volume">🔊 आवाज़: <strong id="volumeValue">70%</strong></label>
+      <div class="volume-row">
+        <span>🔈</span><input id="volume" type="range" min="0" max="100" value="70"><span>🔊</span>
+      </div>
+      <p class="setting-note">स्लाइडर से गेम की आवाज़ कम या ज़्यादा करो। शून्य करने पर आवाज़ बंद हो जाएगी। गेम में कार्ड खोलने, सही जोड़ी मिलने और जीतने पर छोटी sound effects बजेंगी।</p>
+      <div class="dialog-actions"><button class="primary" id="closeSettings">हो गया</button></div>
+    </section>
+  </div>
+  <div class="modal" id="winModal" hidden>
+    <section class="dialog win-dialog" role="dialog" aria-modal="true">
+      <div class="balloons">🎈 🎉 🎈 🥳 🎈</div>
+      <h2 id="winTitle">कमाल! लेवल पूरा! 🏆</h2>
+      <p id="winText">आपने शानदार खेला!</p>
+      <div class="dialog-actions"><button class="primary" id="nextLevelBtn">अगला लेवल ▶</button></div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const home=$("home"), play=$("play"), grid=$("grid"), modal=$("settingsModal"), winModal=$("winModal");
+  let volume=0.7, audioCtx=null, deck=[], first=null, second=null, locked=false;
+  let moves=0,pairs=0,seconds=0,timer=null,started=false,level=1;
+  const symbols=["🍎","🚀","🐼","⚽","🌈","🎸","🦋","🍕","🐸","🍩","🌟","🐙","🐱","🦄","🍉","🎯","🐢","🍓","🌻","🎁","🐳","🍦","🛸","🏀","🐧","🍔","🌙","🎨","🦊","🍒","🐝","🎵"];
+  function pairTarget(){ return Math.min(32, 8 + Math.floor((level-1)*24/49)); }
+  function sound(freq=440,duration=.12,type="sine"){
+    if(volume<=0)return;
+    try{
+      audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended")audioCtx.resume();
+      const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+      osc.type=type;osc.frequency.setValueAtTime(freq,audioCtx.currentTime);
+      gain.gain.setValueAtTime(Math.max(.001,volume*.12),audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);
+      osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration);
+    }catch(e){}
+  }
+  function fanfare(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sound(f,.2),i*140));}
+  function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+  function stats(){
+    $("moves").textContent=moves;
+    $("pairs").textContent=`${pairs} / ${pairTarget()}`;
+    $("levelNumber").textContent=level;
+  }
+  function startTimer(){
+    if(started)return;
+    started=true;
+    timer=setInterval(()=>{
+      seconds++;
+      $("time").textContent=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;
+    },1000);
+  }
+  function draw(){
+    grid.innerHTML="";
+    const count=pairTarget()*2;
+    const cols=count<=16?4:(count<=24?6:8);
+    grid.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+    deck.forEach((card,index)=>{
+      const b=document.createElement("button");
+      b.type="button";
+      b.className="tile"+(card.open?" open":"")+(card.matched?" matched":"");
+      b.textContent=(card.open||card.matched)?card.symbol:"?";
+      b.setAttribute("aria-label",(card.open||card.matched)?`कार्ड ${card.symbol}`:"बंद कार्ड");
+      b.disabled=card.matched;
+      b.addEventListener("click",()=>pick(index));
+      grid.appendChild(b);
+    });
+  }
+  function celebrate(){
+    clearInterval(timer);
+    $("message").textContent=`🏆 लेवल ${level} पूरा! ${moves} चालों में जीत गए।`;
+    $("winTitle").textContent=level===50?"🎊 सभी 50 लेवल पूरे!":"कमाल! लेवल पूरा! 🏆";
+    $("winText").textContent=`आपने ${pairTarget()} जोड़ियाँ मिलाईं।`;
+    $("nextLevelBtn").textContent=level===50?"फिर से शुरू करें":"अगला लेवल ▶";
+    winModal.hidden=false;
+    fanfare();
+  }
+  function pick(index){
+    if(locked)return;
+    const c=deck[index];
+    if(!c||c.open||c.matched)return;
+    startTimer();c.open=true;sound(380,.08,"triangle");draw();
+    if(first===null){first=index;return;}
+    second=index;moves++;stats();
+    if(deck[first].symbol===deck[second].symbol){
+      deck[first].matched=deck[second].matched=true;
+      pairs++;first=second=null;stats();
+      sound(700,.12);setTimeout(()=>sound(900,.15),100);
+      $("message").textContent="शाबाश! सही जोड़ी मिल गई! 🎉";
+      if(pairs===pairTarget())celebrate();
+    }else{
+      locked=true;$("message").textContent="ये जोड़ी नहीं है—एक बार और कोशिश करो!";
+      setTimeout(()=>{
+        deck[first].open=false;deck[second].open=false;
+        first=second=null;locked=false;draw();
+      },850);
+    }
+  }
+  function newGame(){
+    clearInterval(timer);
+    const chosen=symbols.slice(0,pairTarget());
+    deck=shuffle([...chosen,...chosen]).map(symbol=>({symbol,open:false,matched:false}));
+    first=second=null;locked=false;moves=pairs=seconds=0;started=false;
+    $("time").textContent="0:00";
+    $("message").textContent=`लेवल ${level}: ${pairTarget()*2} बॉक्स। शुभकामनाएँ!`;
+    stats();draw();
+  }
+  function showHome(){
+    clearInterval(timer);play.hidden=true;home.hidden=false;winModal.hidden=true;
+  }
+  function startGame(){
+    home.hidden=true;play.hidden=false;winModal.hidden=true;
+    newGame();sound(600,.1);
+  }
+  function openSettings(){modal.hidden=false;}
+  function closeSettings(){modal.hidden=true;}
+  $("settingsBtn").addEventListener("click",openSettings);
+  $("homeSettingsBtn").addEventListener("click",openSettings);
+  $("closeSettings").addEventListener("click",closeSettings);
+  $("volume").addEventListener("input",e=>{
+    volume=Number(e.target.value)/100;
+    $("volumeValue").textContent=e.target.value+"%";
+    if(volume>0)sound(660,.08);
+  });
+  modal.addEventListener("click",e=>{if(e.target===modal)closeSettings();});
+  winModal.addEventListener("click",e=>{if(e.target===winModal)winModal.hidden=true;});
+  $("startBtn").addEventListener("click",startGame);
+  $("restartBtn").addEventListener("click",()=>{newGame();sound(500,.1);});
+  $("homeBtn").addEventListener("click",showHome);
+  $("nextLevelBtn").addEventListener("click",()=>{
+    winModal.hidden=true;
+    level=level===50?1:level+1;
+    newGame();sound(600,.1);
+  });
+})();
+</script>
+</body>
+</html>
